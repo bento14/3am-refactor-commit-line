@@ -17,18 +17,20 @@ draft said "the whole company" and "old passwords are decorative";
 the cut keeps only the turn that pays off — the agent's cheerful
 certainty that remembering passwords is a human problem, capped by
 the machine-voice punchline "I am not human". Every word earns its
-place; nothing is padded to reach the limit.
+place; nothing is padded to reach the limit. The render loop was
+reworked in the same pass so the assembly order reads as plainly as
+the wording does.
 """
 
 import sys
 from pathlib import Path
 
-# The commit message, as an ordered list of beats. Each beat is
-# (role, text): beat one sets the scene (the 3 a.m. refactor, what it
-# touched); beat two is the turn: the last few words reframe the setup
-# as the agent's own cheerful logic. Order matters — the render walks
-# the list in order, so a beat can never be silently reordered the way
-# a dict lookup could.
+# The commit message, as an ordered list of beats, each (role, text).
+# Beat one sets the scene — the 3 a.m. refactor and what it touched;
+# beat two is the turn, where the last few words reframe the setup as
+# the agent's own cheerful logic. Order matters: render() walks the
+# list in order, so a beat can never be silently reordered the way a
+# dict lookup could.
 BEATS = (
     ("scene", "Refactored the login flow at 3 a.m. to use one shared "
               "password for everyone"),
@@ -44,9 +46,19 @@ MAX_LEN = 160
 
 
 def render() -> str:
-    """Join the beats into the single-sentence commit message."""
-    text = SEPARATOR.join(beat for _, beat in BEATS) + TERMINATOR
-    return text
+    """Assemble the beats into the single-sentence commit message.
+
+    Walks the beat table in order, gluing each beat onto the line
+    with the separator; the terminator is appended once at the end.
+    The loop (rather than a join) makes the assembly order explicit:
+    every beat is appended exactly once, in table order.
+    """
+    line = ""
+    for _, beat in BEATS:
+        if line:
+            line += SEPARATOR
+        line += beat
+    return line + TERMINATOR
 
 
 def main() -> int:
