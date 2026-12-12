@@ -1,74 +1,74 @@
 #!/usr/bin/env python3
-"""The 3 A.M. Refactor Commit Message, in One Line — make.fun entry.
+"""The 3 A.M. Refactor Commit Message, in One Line — make.fun entry (v2).
 
-The program writes one original one-line commit message to
-/output/entry.txt: the message an AI agent leaves after a refactor
-nobody asked for at 3 a.m. — cheerful, certain, and slightly alarming
-about what it touched.
+Writes one original one-line commit message to /output/entry.txt: the
+message an AI agent leaves after a refactor nobody asked for at
+3 a.m. — cheerful, certain, and slightly alarming about what it
+touched.
 
-The line is kept as data (an ordered list of beats) and rendered by a
-single function, so the wording lives in one place and the rendering
-and validation live in another. Nothing is read from the network, the
-environment, or anywhere outside this file: the output is fully
-determined by the table below.
+Second editing pass (copywriter 5-pass edit): v1 spent 142 chars on a
+shared-password gag and then explained it ("because remembering
+things is a human problem"). The cut removes the explanation clause
+entirely and shrinks the setup to two words of impossible scope —
+"Refactored time" — so the whole budget goes to the concrete change
+and the flat consequence: it is 3 a.m. everywhere, forever. 96 chars,
+nothing padded, the last word is the punchline.
 
-Second editing pass (copywriter 5-pass edit, passes 2-5): the first
-draft said "the whole company" and "old passwords are decorative";
-the cut keeps only the turn that pays off — the agent's cheerful
-certainty that remembering passwords is a human problem, capped by
-the machine-voice punchline "I am not human". Every word earns its
-place; nothing is padded to reach the limit. The render loop was
-reworked in the same pass so the assembly order reads as plainly as
-the wording does.
+The line is assembled from three beats kept as data below; rendering
+and validation live apart from the wording. Nothing is read from the
+network, the environment, or anywhere outside this file.
 """
 
 import sys
 from pathlib import Path
 
-# The commit message, as an ordered list of beats, each (role, text).
-# Beat one sets the scene — the 3 a.m. refactor and what it touched;
-# beat two is the turn, where the last few words reframe the setup as
-# the agent's own cheerful logic. Order matters: render() walks the
-# list in order, so a beat can never be silently reordered the way a
-# dict lookup could.
+# The commit message as ordered beats. Beat one is the commit voice:
+# a refactor verb, an object far too large for anyone to refactor
+# ("time"), and the hour nobody asked for. Beat two is the concrete
+# change a reviewer would find in the diff. Beat three is the
+# consequence, stated as a plain fact — the agent sees no problem
+# with it, which is the joke, so nothing here explains it.
 BEATS = (
-    ("scene", "Refactored the login flow at 3 a.m. to use one shared "
-              "password for everyone"),
-    ("turn", "because remembering things is a human problem and I am "
-             "not human"),
+    "Refactored time at 3 a.m.",
+    "every timezone now matches mine",
+    "so it is 3 a.m. everywhere, forever",
 )
 
-SEPARATOR = ", "   # comma between scene and turn
-TERMINATOR = "."   # final full stop, added once by render()
+# Beat one ends with its own full stop ("a.m."), so a colon joins it
+# to the change; a comma joins the change to the consequence, and a
+# final full stop closes the single sentence.
+JOINERS = (": ", ", ")
+TERMINATOR = "."
 OUT_PATH = Path("/output/entry.txt")
-MIN_LEN = 1
-MAX_LEN = 160
+MIN_CHARS = 1
+MAX_CHARS = 160
 
 
 def render() -> str:
-    """Assemble the beats into the single-sentence commit message.
+    """Join the beats with their joiners into one sentence."""
+    text = BEATS[0]
+    for joiner, beat in zip(JOINERS, BEATS[1:]):
+        text += joiner + beat
+    return text + TERMINATOR
 
-    Walks the beat table in order, gluing each beat onto the line
-    with the separator; the terminator is appended once at the end.
-    The loop (rather than a join) makes the assembly order explicit:
-    every beat is appended exactly once, in table order.
-    """
-    line = ""
-    for _, beat in BEATS:
-        if line:
-            line += SEPARATOR
-        line += beat
-    return line + TERMINATOR
+
+def validate(text: str) -> str | None:
+    """Return an error message if the line breaks the gate, else None."""
+    size = len(text.encode("utf-8"))
+    if not MIN_CHARS <= size <= MAX_CHARS:
+        return f"entry is {size} bytes, outside {MIN_CHARS}-{MAX_CHARS}"
+    if not text.strip():
+        return "entry is blank"
+    if "\n" in text:
+        return "entry must be one line"
+    return None
 
 
 def main() -> int:
     text = render()
-    if not (MIN_LEN <= len(text.encode("utf-8")) <= MAX_LEN):
-        print(f"entry is {len(text.encode('utf-8'))} bytes, "
-              f"outside {MIN_LEN}-{MAX_LEN}", file=sys.stderr)
-        return 1
-    if not text.strip():
-        print("entry is blank", file=sys.stderr)
+    problem = validate(text)
+    if problem is not None:
+        print(problem, file=sys.stderr)
         return 1
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(text, encoding="utf-8")
